@@ -60,6 +60,26 @@
     border: 2px solid #e5d4e7;
 }
 
+/* Added new styling for the score display */
+.ptcb-score-display {
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 25px;
+    padding: 15px;
+    margin-bottom: 15px;
+    text-align: center;
+    border: 2px solid #e5d4e7;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #6a40c6;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
 .ptcb-progress-bars-container {
     background: rgba(255, 255, 255, 0.8);
     border-radius: 15px;
@@ -163,11 +183,21 @@
     font-weight: 600; /* Semi-bold */
     color: #6a40c6;
 }
+/* Updated mnemonic styling for better visibility */
 .ptcb-mnemonic {
-    font-size: 1.2rem;
+    font-size: 1.4rem;
     font-style: italic;
-    color: #7b7b7b;
+    color: #333; /* Darker color for readability */
     margin-top: 15px;
+}
+/* New styling for cards marked as incorrect */
+.ptcb-flashcard.incorrectly-studied .ptcb-fruit-icon-card,
+.ptcb-flashcard.incorrectly-studied .ptcb-drug-class,
+.ptcb-flashcard.incorrectly-studied .ptcb-brand-name,
+.ptcb-flashcard.incorrectly-studied .ptcb-generic-name,
+.ptcb-flashcard.incorrectly-studied .ptcb-mnemonic {
+    color: #e61d1d; /* Red color for text */
+    opacity: 0.8; /* Slight fade */
 }
 
 .ptcb-notes-section {
@@ -184,32 +214,40 @@
     line-height: 1.6;
 }
 
-.ptcb-mark-studied-button {
+/* Studied badge for the back of the card */
+.ptcb-studied-badge {
     position: absolute;
     bottom: 20px;
     right: 30px;
-    background: #6a40c6;
+    background: #4a9e4a;
     color: white;
-    border: none;
-    padding: 10px 20px;
+    padding: 8px 16px;
     border-radius: 50px;
-    cursor: pointer;
     font-weight: bold;
     transition: background 0.3s ease, transform 0.3s ease;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    animation: bounceIn 0.5s ease;
 }
 
-.ptcb-mark-studied-button.studied {
-    background: #4a9e4a;
+.ptcb-incorrect-badge {
+    position: absolute;
+    bottom: 20px;
+    right: 30px;
+    background: #e61d1d;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 50px;
+    font-weight: bold;
+    transition: background 0.3s ease, transform 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    animation: bounceIn 0.5s ease;
 }
 
-.ptcb-mark-studied-button:hover {
-    background: #8469d1;
-    transform: scale(1.05);
-}
 
-.ptcb-mark-studied-button:active {
-    transform: scale(0.95);
+@keyframes bounceIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    80% { transform: scale(1.1); opacity: 1; }
+    100% { transform: scale(1); }
 }
 
 @keyframes bounce {
@@ -281,6 +319,7 @@
     align-items: center;
     width: 100%;
     margin-top: 20px;
+    gap: 10px;
 }
 
 .ptcb-nav-button {
@@ -293,6 +332,11 @@
     font-size: 1.3rem; /* Made button font bigger */
     font-weight: bold;
     transition: background 0.3s ease, transform 0.3s ease;
+    flex: 1;
+}
+
+.ptcb-nav-button.incorrect {
+    background: #e61d1d;
 }
 
 .ptcb-nav-button:hover {
@@ -324,6 +368,13 @@
     .ptcb-notes-title {
         font-size: 1.4rem;
     }
+    .ptcb-navigation-buttons {
+        flex-wrap: wrap;
+    }
+    .ptcb-nav-button {
+        flex: 1 1 100%;
+        margin-bottom: 10px;
+    }
 }
 </style>
 
@@ -347,6 +398,10 @@
     </div>
 
     <div class="ptcb-progress-container">
+        <!-- New score display added here -->
+        <div class="ptcb-score-display">
+            Score: <span id="ptcb-score">0</span>
+        </div>
         <div class="ptcb-progress-bar">
             Overall Progress: <span id="overall-progress-text">0/4</span>
         </div>
@@ -358,6 +413,7 @@
     <div class="ptcb-navigation-buttons">
         <button id="prev-button" class="ptcb-nav-button">Previous</button>
         <button id="next-button" class="ptcb-nav-button">Next</button>
+        <button id="incorrect-button" class="ptcb-nav-button incorrect">Mark as Incorrect</button>
     </div>
 </div>
 
@@ -375,7 +431,7 @@ const ptcbDrugs = [
     },
     {
         className: 'ptcb-banana-card',
-        fruit: '🍌',
+        fruit: '�',
         drugClass: 'Beta Blocker',
         brandName: 'Lopressor / Toprol XL',
         genericName: 'metoprolol',
@@ -405,14 +461,18 @@ const ptcbDrugs = [
 
 let currentCardIndex = 0;
 let progress = {};
+let score = 0; // New variable to track the score
 let allDrugClasses = [...new Set(ptcbDrugs.map(drug => drug.drugClass))];
 
 const flashcardElement = document.getElementById('ptcb-flashcard');
+const cardInner = flashcardElement.querySelector('.ptcb-card-inner');
 const prevButton = document.getElementById('prev-button');
 const nextButton = document.getElementById('next-button');
+const incorrectButton = document.getElementById('incorrect-button');
 const headerFruitIcon = document.getElementById('header-fruit-icon');
 const overallProgressText = document.getElementById('overall-progress-text');
 const classProgressBarsContainer = document.getElementById('class-progress-bars');
+const scoreElement = document.getElementById('ptcb-score'); // New element to display the score
 
 // Initialize progress tracking for all classes
 function initializeProgress() {
@@ -453,27 +513,36 @@ function updateOverallProgress() {
     overallProgressText.textContent = `${completedCards}/${totalCards}`;
 }
 
-// Mark a card as studied and update progress
-function markCardAsStudied() {
-    const currentCard = ptcbDrugs[currentCardIndex];
-    if (currentCard && !currentCard.studied) {
-        currentCard.studied = true;
-        progress[currentCard.drugClass].completed++;
-        updateOverallProgress();
-        renderClassProgressBars();
-        // Update the button visually
-        const studiedButton = document.getElementById('mark-studied-btn');
-        if (studiedButton) {
-            studiedButton.textContent = 'Studied!';
-            studiedButton.classList.add('studied');
-            studiedButton.disabled = true;
-        }
-    }
+// Update the score display
+function updateScoreDisplay() {
+    scoreElement.textContent = score;
 }
 
 // Function to flip the card
 function ptcbFlipCard() {
     flashcardElement.classList.toggle('flipped');
+}
+
+// Function to handle points and progress
+function handleAnswer(isCorrect) {
+    const currentCard = ptcbDrugs[currentCardIndex];
+    // Check if the card has already been studied to prevent multiple point changes
+    if (currentCard && !currentCard.studied) {
+        currentCard.studied = true;
+        currentCard.isCorrect = isCorrect;
+        
+        progress[currentCard.drugClass].completed++;
+
+        if (isCorrect) {
+            score += 10; // Award 10 points for a correct answer
+        } else {
+            score -= 5; // Deduct 5 points for an incorrect answer
+        }
+        
+        updateOverallProgress();
+        renderClassProgressBars();
+        updateScoreDisplay();
+    }
 }
 
 function updateCard() {
@@ -482,7 +551,14 @@ function updateCard() {
     
     // Set a timeout to allow the flip animation to complete before updating content
     setTimeout(() => {
-        flashcardElement.className = 'ptcb-flashcard'; // Un-flip the card
+        // Resetting the class to remove any previous "incorrectly-studied" state
+        flashcardElement.className = `ptcb-flashcard ${card.className}`;
+
+        // Add the new class if the card was studied incorrectly
+        if (card.studied && !card.isCorrect) {
+            flashcardElement.classList.add('incorrectly-studied');
+        }
+
         const frontContent = `
             <div class="ptcb-fruit-icon-card">${card.fruit}</div>
             <div class="ptcb-drug-info">
@@ -494,9 +570,14 @@ function updateCard() {
             <div class="ptcb-flip-hint">Click to flip 🔄</div>
         `;
         
-        const studiedButtonText = card.studied ? 'Studied!' : 'Mark as Studied';
-        const studiedButtonClass = card.studied ? 'ptcb-mark-studied-button studied' : 'ptcb-mark-studied-button';
-        const studiedButtonDisabled = card.studied ? 'disabled' : '';
+        let badgeHtml = '';
+        if (card.studied) {
+            if (card.isCorrect) {
+                badgeHtml = '<div class="ptcb-studied-badge">Studied!</div>';
+            } else {
+                badgeHtml = '<div class="ptcb-incorrect-badge">Incorrectly Studied</div>';
+            }
+        }
 
         const backContent = `
             <div class="ptcb-notes-section">
@@ -505,31 +586,28 @@ function updateCard() {
                     ${card.notes}
                 </div>
             </div>
-            <button id="mark-studied-btn" class="${studiedButtonClass}" ${studiedButtonDisabled}>${studiedButtonText}</button>
+            ${badgeHtml}
         `;
 
-        // Update card content and class
+        // Update card content
         const front = flashcardElement.querySelector('.ptcb-card-front');
         const back = flashcardElement.querySelector('.ptcb-card-back');
         
         front.innerHTML = frontContent;
         back.innerHTML = backContent;
-        flashcardElement.className = `ptcb-flashcard ${card.className}`;
         
         headerFruitIcon.textContent = card.fruit;
 
-        // Add event listener to the new button
-        document.getElementById('mark-studied-btn').addEventListener('click', (event) => {
-            event.stopPropagation(); // Prevent card from flipping
-            markCardAsStudied();
-        });
     }, 300); // Wait for half of the animation duration
 }
 
-// Event listener for card flip
-flashcardElement.querySelector('.ptcb-card-inner').addEventListener('click', function(e) {
-    // Only flip the card if the "Mark as Studied" button wasn't clicked
-    if (e.target.id !== 'mark-studied-btn') {
+// Event listener for card flip - this is now a "Correct" action
+cardInner.addEventListener('click', function(e) {
+    // Only flip and give points if the card hasn't been flipped yet
+    if (!flashcardElement.classList.contains('flipped')) {
+        ptcbFlipCard();
+        handleAnswer(true);
+    } else {
         ptcbFlipCard();
     }
 });
@@ -540,7 +618,21 @@ prevButton.addEventListener('click', () => {
     updateCard();
 });
 
+// Event listener for the "Next" button click - also a "Correct" action
 nextButton.addEventListener('click', () => {
+    // Treat moving to the next card as a correct answer if the card hasn't been studied yet
+    const currentCard = ptcbDrugs[currentCardIndex];
+    if (!currentCard.studied) {
+        handleAnswer(true);
+    }
+    currentCardIndex = (currentCardIndex + 1) % ptcbDrugs.length;
+    updateCard();
+});
+
+// New event listener for the "Mark as Incorrect" button
+incorrectButton.addEventListener('click', () => {
+    // Mark as incorrect, deduct points, and move to next card
+    handleAnswer(false);
     currentCardIndex = (currentCardIndex + 1) % ptcbDrugs.length;
     updateCard();
 });
@@ -549,6 +641,7 @@ nextButton.addEventListener('click', () => {
 initializeProgress();
 renderClassProgressBars();
 updateOverallProgress();
+updateScoreDisplay(); // Initial display of the score
 updateCard();
 
 // Make cards accessible and add keyboard navigation
@@ -561,12 +654,23 @@ document.addEventListener('DOMContentLoaded', function() {
                 break;
             case 'ArrowRight':
                 e.preventDefault();
+                handleAnswer(true); // Treat right arrow as a "correct" action
                 nextButton.click();
                 break;
             case ' ':
             case 'Enter':
                 e.preventDefault();
-                ptcbFlipCard();
+                if (!flashcardElement.classList.contains('flipped')) {
+                    ptcbFlipCard();
+                    handleAnswer(true);
+                } else {
+                    ptcbFlipCard();
+                }
+                break;
+            case 'i':
+            case 'I':
+                e.preventDefault();
+                incorrectButton.click();
                 break;
         }
     });
@@ -579,3 +683,4 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 </div>
+�
