@@ -1,0 +1,581 @@
+<div id="ptcb-flashcards-container">
+<style>
+/* Scoped styles to avoid BigCartel conflicts */
+#ptcb-flashcards-container * {
+    box-sizing: border-box;
+}
+
+#ptcb-flashcards-container {
+    font-family: 'Quicksand', sans-serif;
+    background: linear-gradient(135deg, #f8f4ff 0%, #fff0f5 50%, #f0fff4 100%);
+    min-height: 100vh;
+    padding: 20px;
+    width: 100%;
+    max-width: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.ptcb-container {
+    max-width: 600px;
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.ptcb-header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.ptcb-header h1 {
+    font-family: 'Comfortaa', cursive;
+    font-size: 2.5rem;
+    color: #8b5a8c;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 4px rgba(139, 90, 140, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.ptcb-header h1 .fruit-icon {
+    font-size: 2.5rem;
+}
+
+.ptcb-progress-container {
+    width: 100%;
+    margin-bottom: 30px;
+}
+
+.ptcb-progress-bar {
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 25px;
+    padding: 15px;
+    margin-bottom: 15px;
+    text-align: center;
+    border: 2px solid #e5d4e7;
+}
+
+.ptcb-progress-bars-container {
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 15px;
+    padding: 20px;
+    border: 2px solid #e5d4e7;
+    margin-top: 20px;
+}
+
+.ptcb-class-progress-item {
+    margin-bottom: 10px;
+}
+
+.ptcb-class-progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #5c3569;
+}
+
+.ptcb-class-progress-bar {
+    background: #e0e0e0;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.ptcb-class-progress-fill {
+    height: 100%;
+    background: linear-gradient(to right, #a37ab3, #8b5a8c);
+    border-radius: 5px;
+    transition: width 0.5s ease-in-out;
+}
+
+.ptcb-flashcard {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    perspective: 1000px;
+    cursor: pointer;
+    margin-bottom: 20px;
+}
+
+.ptcb-card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+}
+
+.ptcb-flashcard.flipped .ptcb-card-inner {
+    transform: rotateY(180deg);
+}
+
+.ptcb-card-front, .ptcb-card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 25px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+}
+
+.ptcb-card-back {
+    transform: rotateY(180deg);
+    background: linear-gradient(135deg, #faf7ff 0%, #fff9fc 100%);
+    border: 3px solid #e5d4e7;
+    position: relative;
+}
+
+/* Card-specific font sizes - Made larger for readability */
+.ptcb-card-front .ptcb-fruit-icon-card {
+    font-size: 4.5rem; /* Slightly larger fruit icon */
+    margin-bottom: 10px;
+    animation: bounce 2s infinite;
+}
+.ptcb-drug-info {
+    font-size: 1.2rem;
+}
+.ptcb-drug-class {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #5c3569;
+}
+.ptcb-brand-name {
+    font-size: 2rem;
+    font-weight: 800; /* Extra bold */
+    color: #4a2955;
+    margin: 5px 0;
+}
+.ptcb-generic-name {
+    font-size: 1.5rem;
+    font-weight: 600; /* Semi-bold */
+    color: #6a40c6;
+}
+.ptcb-mnemonic {
+    font-size: 1.2rem;
+    font-style: italic;
+    color: #7b7b7b;
+    margin-top: 15px;
+}
+
+.ptcb-notes-section {
+    font-size: 1.1rem;
+}
+.ptcb-notes-title {
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: #5c3569;
+    margin-bottom: 10px;
+}
+.ptcb-notes-area {
+    text-align: left;
+    line-height: 1.6;
+}
+
+.ptcb-mark-studied-button {
+    position: absolute;
+    bottom: 20px;
+    right: 30px;
+    background: #6a40c6;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 50px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.3s ease, transform 0.3s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.ptcb-mark-studied-button.studied {
+    background: #4a9e4a;
+}
+
+.ptcb-mark-studied-button:hover {
+    background: #8469d1;
+    transform: scale(1.05);
+}
+
+.ptcb-mark-studied-button:active {
+    transform: scale(0.95);
+}
+
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(-10px);
+    }
+    60% {
+        transform: translateY(-5px);
+    }
+}
+
+.ptcb-apple-card {
+    background: linear-gradient(135deg, #ffb3ba 0%, #ff9aa2 50%, #ffc3a0 100%);
+    border: 3px solid #ff8a95;
+}
+
+.ptcb-banana-card {
+    background: linear-gradient(135deg, #fff2a1 0%, #ffe066 50%, #ffd93d 100%);
+    border: 3px solid #ffcc02;
+    border-radius: 50px 25px 50px 25px;
+}
+
+.ptcb-grape-card {
+    background: linear-gradient(135deg, #c8a2c8 0%, #9b729b 50%, #805880 100%);
+    border: 3px solid #734573;
+}
+
+.ptcb-lemon-card {
+    background: linear-gradient(135deg, #fafa88 0%, #f5f564 50%, #e2e23d 100%);
+    border: 3px solid #d9d91f;
+}
+
+.ptcb-orange-card {
+    background: linear-gradient(135deg, #ff9e57 0%, #ff7b2b 50%, #ff5e0a 100%);
+    border: 3px solid #d45000;
+}
+
+.ptcb-pear-card {
+    background: linear-gradient(135deg, #b8e6b8 0%, #8edb8e 50%, #6ec26e 100%);
+    border: 3px solid #4a9e4a;
+}
+
+.ptcb-watermelon-card {
+    background: linear-gradient(135deg, #ffb3ba 0%, #ff9aa2 50%, #ffc3a0 100%);
+    border: 3px solid #ff8a95;
+}
+
+.ptcb-peach-card {
+    background: linear-gradient(135deg, #ffead3 0%, #ffc59a 50%, #ffad6e 100%);
+    border: 3px solid #ff9959;
+}
+
+.ptcb-strawberry-card {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ff4f4f 50%, #ff3838 100%);
+    border: 3px solid #e61d1d;
+}
+
+.ptcb-kiwi-card {
+    background: linear-gradient(135deg, #c8e6c9 0%, #aed6a3 50%, #8fc97e 100%);
+    border: 3px solid #72a862;
+}
+
+.ptcb-navigation-buttons {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-top: 20px;
+}
+
+.ptcb-nav-button {
+    background: #8b5a8c;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 50px;
+    cursor: pointer;
+    font-size: 1.3rem; /* Made button font bigger */
+    font-weight: bold;
+    transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.ptcb-nav-button:hover {
+    background: #a37ab3;
+    transform: scale(1.05);
+}
+
+.ptcb-nav-button:active {
+    transform: scale(0.95);
+}
+
+@media (max-width: 768px) {
+    .ptcb-header h1 {
+        font-size: 2rem;
+    }
+    
+    .ptcb-flashcard {
+        height: 350px;
+    }
+    .ptcb-card-front .ptcb-fruit-icon-card {
+        font-size: 3.5rem;
+    }
+    .ptcb-brand-name {
+        font-size: 1.8rem;
+    }
+    .ptcb-generic-name {
+        font-size: 1.3rem;
+    }
+    .ptcb-notes-title {
+        font-size: 1.4rem;
+    }
+}
+</style>
+
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600&family=Comfortaa:wght@300;400;500&display=swap" rel="stylesheet">
+
+<div class="ptcb-container">
+    <div class="ptcb-header">
+        <h1><span id="header-fruit-icon" class="fruit-icon"></span> PTCB Prep Flashcards</h1>
+        <p>Sweet study sessions with pastel fruit-themed pharmacy cards</p>
+    </div>
+
+    <div class="ptcb-flashcard" id="ptcb-flashcard">
+        <div class="ptcb-card-inner">
+            <div class="ptcb-card-front">
+                <!-- Front content will be populated by JS -->
+            </div>
+            <div class="ptcb-card-back">
+                <!-- Back content will be populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <div class="ptcb-progress-container">
+        <div class="ptcb-progress-bar">
+            Overall Progress: <span id="overall-progress-text">0/4</span>
+        </div>
+        <div class="ptcb-progress-bars-container" id="class-progress-bars">
+            <!-- Class-specific progress bars will be populated by JS -->
+        </div>
+    </div>
+
+    <div class="ptcb-navigation-buttons">
+        <button id="prev-button" class="ptcb-nav-button">Previous</button>
+        <button id="next-button" class="ptcb-nav-button">Next</button>
+    </div>
+</div>
+
+<script>
+// Data structure for all 200 drugs
+const ptcbDrugs = [
+    {
+        className: 'ptcb-apple-card',
+        fruit: '🍎',
+        drugClass: 'ACE Inhibitor',
+        brandName: 'Prinivil / Zestril',
+        genericName: 'lisinopril',
+        mnemonic: '"Apple a day keeps the pressure away"',
+        notes: '<strong>🎯 EXAM ESSENTIALS:</strong><br>• <strong>Strengths:</strong> 2.5mg, 5mg, 10mg, 20mg, 40mg<br>• <strong>Dosing:</strong> Once daily, morning preferred<br>• <strong>Side Effects:</strong> Dry cough (10%), hyperkalemia<br>• <strong>Monitoring:</strong> BP, kidney function, K+'
+    },
+    {
+        className: 'ptcb-banana-card',
+        fruit: '🍌',
+        drugClass: 'Beta Blocker',
+        brandName: 'Lopressor / Toprol XL',
+        genericName: 'metoprolol',
+        mnemonic: '"Banana boat blockers"',
+        notes: '<strong>🎯 EXAM ESSENTIALS:</strong><br>• <strong>Strengths:</strong> 25mg, 50mg, 100mg<br>• <strong>Dosing:</strong> Once daily<br>• <strong>Side Effects:</strong> Bradycardia, fatigue, dizziness<br>• <strong>Monitoring:</strong> Heart rate, BP'
+    },
+    {
+        className: 'ptcb-grape-card',
+        fruit: '🍇',
+        drugClass: 'Statin',
+        brandName: 'Lipitor',
+        genericName: 'atorvastatin',
+        mnemonic: '"Grapes lower cholesterol"',
+        notes: '<strong>🎯 EXAM ESSENTIALS:</strong><br>• <strong>Strengths:</strong> 10mg, 20mg, 40mg, 80mg<br>• <strong>Dosing:</strong> Once daily, anytime<br>• <strong>Side Effects:</strong> Muscle pain, liver damage<br>• <strong>Monitoring:</strong> Liver function tests'
+    },
+    {
+        className: 'ptcb-orange-card',
+        fruit: '🍊',
+        drugClass: 'Proton Pump Inhibitor',
+        brandName: 'Prilosec',
+        genericName: 'omeprazole',
+        mnemonic: '"Orange you glad heartburn is gone?"',
+        notes: '<strong>🎯 EXAM ESSENTIALS:</strong><br>• <strong>Strengths:</strong> 10mg, 20mg, 40mg<br>• <strong>Dosing:</strong> Once daily, 30-60min before breakfast<br>• <strong>Side Effects:</strong> Headache, diarrhea<br>• <strong>Monitoring:</strong> None specific'
+    }
+    // Add all your other 200 drugs here following this format...
+];
+
+let currentCardIndex = 0;
+let progress = {};
+let allDrugClasses = [...new Set(ptcbDrugs.map(drug => drug.drugClass))];
+
+const flashcardElement = document.getElementById('ptcb-flashcard');
+const prevButton = document.getElementById('prev-button');
+const nextButton = document.getElementById('next-button');
+const headerFruitIcon = document.getElementById('header-fruit-icon');
+const overallProgressText = document.getElementById('overall-progress-text');
+const classProgressBarsContainer = document.getElementById('class-progress-bars');
+
+// Initialize progress tracking for all classes
+function initializeProgress() {
+    allDrugClasses.forEach(drugClass => {
+        progress[drugClass] = {
+            completed: 0,
+            total: ptcbDrugs.filter(d => d.drugClass === drugClass).length
+        };
+    });
+}
+
+// Render class progress bars
+function renderClassProgressBars() {
+    classProgressBarsContainer.innerHTML = '';
+    allDrugClasses.forEach(drugClass => {
+        const completed = progress[drugClass].completed;
+        const total = progress[drugClass].total;
+        const percentage = total > 0 ? (completed / total) * 100 : 0;
+        const progressItem = document.createElement('div');
+        progressItem.className = 'ptcb-class-progress-item';
+        progressItem.innerHTML = `
+            <div class="ptcb-class-progress-label">
+                <span>${drugClass}</span>
+                <span>${completed}/${total}</span>
+            </div>
+            <div class="ptcb-class-progress-bar">
+                <div class="ptcb-class-progress-fill" style="width: ${percentage}%"></div>
+            </div>
+        `;
+        classProgressBarsContainer.appendChild(progressItem);
+    });
+}
+
+// Update the overall progress
+function updateOverallProgress() {
+    const totalCards = ptcbDrugs.length;
+    const completedCards = Object.values(progress).reduce((acc, curr) => acc + curr.completed, 0);
+    overallProgressText.textContent = `${completedCards}/${totalCards}`;
+}
+
+// Mark a card as studied and update progress
+function markCardAsStudied() {
+    const currentCard = ptcbDrugs[currentCardIndex];
+    if (currentCard && !currentCard.studied) {
+        currentCard.studied = true;
+        progress[currentCard.drugClass].completed++;
+        updateOverallProgress();
+        renderClassProgressBars();
+        // Update the button visually
+        const studiedButton = document.getElementById('mark-studied-btn');
+        if (studiedButton) {
+            studiedButton.textContent = 'Studied!';
+            studiedButton.classList.add('studied');
+            studiedButton.disabled = true;
+        }
+    }
+}
+
+// Function to flip the card
+function ptcbFlipCard() {
+    flashcardElement.classList.toggle('flipped');
+}
+
+function updateCard() {
+    const card = ptcbDrugs[currentCardIndex];
+    flashcardElement.className = 'ptcb-flashcard flipped'; // Reset flipped state
+    
+    // Set a timeout to allow the flip animation to complete before updating content
+    setTimeout(() => {
+        flashcardElement.className = 'ptcb-flashcard'; // Un-flip the card
+        const frontContent = `
+            <div class="ptcb-fruit-icon-card">${card.fruit}</div>
+            <div class="ptcb-drug-info">
+                <div class="ptcb-drug-class">${card.drugClass}</div>
+                <div class="ptcb-brand-name">${card.brandName}</div>
+                <div class="ptcb-generic-name">${card.genericName}</div>
+                <div class="ptcb-mnemonic">${card.mnemonic}</div>
+            </div>
+            <div class="ptcb-flip-hint">Click to flip 🔄</div>
+        `;
+        
+        const studiedButtonText = card.studied ? 'Studied!' : 'Mark as Studied';
+        const studiedButtonClass = card.studied ? 'ptcb-mark-studied-button studied' : 'ptcb-mark-studied-button';
+        const studiedButtonDisabled = card.studied ? 'disabled' : '';
+
+        const backContent = `
+            <div class="ptcb-notes-section">
+                <div class="ptcb-notes-title">📝 PTCB High-Yield</div>
+                <div class="ptcb-notes-area">
+                    ${card.notes}
+                </div>
+            </div>
+            <button id="mark-studied-btn" class="${studiedButtonClass}" ${studiedButtonDisabled}>${studiedButtonText}</button>
+        `;
+
+        // Update card content and class
+        const front = flashcardElement.querySelector('.ptcb-card-front');
+        const back = flashcardElement.querySelector('.ptcb-card-back');
+        
+        front.innerHTML = frontContent;
+        back.innerHTML = backContent;
+        flashcardElement.className = `ptcb-flashcard ${card.className}`;
+        
+        headerFruitIcon.textContent = card.fruit;
+
+        // Add event listener to the new button
+        document.getElementById('mark-studied-btn').addEventListener('click', (event) => {
+            event.stopPropagation(); // Prevent card from flipping
+            markCardAsStudied();
+        });
+    }, 300); // Wait for half of the animation duration
+}
+
+// Event listener for card flip
+flashcardElement.querySelector('.ptcb-card-inner').addEventListener('click', function(e) {
+    // Only flip the card if the "Mark as Studied" button wasn't clicked
+    if (e.target.id !== 'mark-studied-btn') {
+        ptcbFlipCard();
+    }
+});
+
+
+prevButton.addEventListener('click', () => {
+    currentCardIndex = (currentCardIndex - 1 + ptcbDrugs.length) % ptcbDrugs.length;
+    updateCard();
+});
+
+nextButton.addEventListener('click', () => {
+    currentCardIndex = (currentCardIndex + 1) % ptcbDrugs.length;
+    updateCard();
+});
+
+// Initial load
+initializeProgress();
+renderClassProgressBars();
+updateOverallProgress();
+updateCard();
+
+// Make cards accessible and add keyboard navigation
+document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('keydown', function(e) {
+        switch (e.key) {
+            case 'ArrowLeft':
+                e.preventDefault();
+                prevButton.click();
+                break;
+            case 'ArrowRight':
+                e.preventDefault();
+                nextButton.click();
+                break;
+            case ' ':
+            case 'Enter':
+                e.preventDefault();
+                ptcbFlipCard();
+                break;
+        }
+    });
+
+    document.querySelectorAll('.ptcb-flashcard').forEach(card => {
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', 'PTCB Flashcard - click to flip');
+    });
+});
+</script>
+</div>
